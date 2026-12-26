@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eman Sabry — متجر تجريبي</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Eman Sabry</span>
+    </div>
+    <div class="nav-actions">
+      <button id="themeBtn" onclick="toggleTheme()">وضع داكن</button>
+      <button onclick="openAdmin()">لوحة تحكم إيمان</button>
+      <button class="btn-primary" onclick="openCart()">السلة (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="toolbar">
+      <div class="cats" id="catsBar"></div>
+      <div style="min-width:220px; flex:0.4;">
+        <input id="searchInput" placeholder="ابحث عن بيجامة، إسدال، بلانكت..." oninput="renderProducts()" />
+      </div>
+    </div>
+    <div class="grid" id="productsGrid"></div>
+  </main>
+
+  <div class="drawer" id="cartDrawer">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>سلة المشتريات وخطوات الطلب</h3>
+        <button onclick="closeCart()">✕</button>
+      </div>
+      <div class="step-box">
+        <div class="step-title">المنتجات في السلة</div>
+        <div id="cartItems"></div>
+        <div style="display:flex; justify-content:space-between; font-weight:800; margin-top:10px; font-size:1.05rem;">
+          <span>الإجمالي النهائي</span>
+          <span id="cartTotal" style="color:var(--accent-2)">0 ج.م</span>
+        </div>
+      </div>
+      <div class="step-box">
+        <div class="step-title">1. بيانات العميل (العنوان اختياري)</div>
+        <div class="field">
+          <label>الاسم بالكامل</label>
+          <input id="customerName" placeholder="مثال: إيمان صبري" />
+        </div>
+        <div class="field">
+          <label>رقم الهاتف / الواتساب (اللي هيتم عليه الطلب)</label>
+          <input id="customerPhone" placeholder="010xxxxxxxx" />
+        </div>
+        <div class="field">
+          <label>العنوان بالتفصيل (اختياري)</label>
+          <input id="customerAddress" placeholder="المحافظة، المدينة، الشارع (اختياري)" />
+        </div>
+      </div>
+      <div class="step-box">
+        <div class="step-title">2. الدفع عبر فودافون كاش فقط</div>
+        <div class="vf-box">
+          <div class="vf-row">
+            <div>
+              <div class="muted">رقم فودافون كاش وواتساب للتحويل (باسم: إيمان)</div>
+              <strong id="vfNumberDisplay" style="font-size:1.05rem; color:var(--accent-2);">01060103966</strong>
+            </div>
+            <button type="button" onclick="copyVf()">نسخ الرقم</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>صورة إيصال التحويل (سكرين شوت) *</label>
+          <input type="file" id="receiptInput" accept="image/*" onchange="handleReceipt(this)" />
+          <img id="receiptPreview" class="preview-img" alt="معاينة الإيصال" />
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="submitOrder()">تأكيد الطلب الآن (إرسال تلقائي لواتساب)</button>
+      <div id="waSimBox" class="step-box" style="display:none; margin-top:12px;">
+        <div class="step-title">معاينة إشعار الواتساب التلقائي لإيمان (01060103966)</div>
+        <pre id="waSimText" style="white-space:pre-wrap; font-size:0.84rem; color:var(--text);"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="adminModal">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>لوحة تحكم إيمان — المنتجات والطلبات</h3>
+        <button onclick="closeAdmin()">✕</button>
+      </div>
+      <div class="step-box">
+        <div class="step-title">إعدادات فودافون كاش وواتساب</div>
+        <div class="field">
+          <label>رقم فودافون كاش المخصص للتحويل في السلة</label>
+          <div style="display:flex; gap:8px;">
+            <input id="vfConfigInput" placeholder="01060103966" />
+            <button class="btn-primary" onclick="saveVf()">حفظ</button>
+          </div>
+        </div>
+      </div>
+      <div class="step-box">
+        <div class="step-title">إضافة / تعديل منتج</div>
+        <input type="hidden" id="editId" />
+        <div class="field"><label>اسم المنتج</label><input id="pName" placeholder="مثال: بيجامة قطيفة هايدي وشين" /></div>
+        <div class="field">
+          <label>القسم</label>
+          <select id="pCat">
+            <option value="بيجامات قطيفة">بيجامات قطيفة</option>
+            <option value="إسدالات فسكوز">إسدالات فسكوز</option>
+            <option value="بلانكت بولار">بلانكت بولار</option>
+          </select>
+        </div>
+        <div class="field"><label>السعر (ج.م)</label><input type="number" id="pPrice" placeholder="600" /></div>
+        <div class="field"><label>الوصف</label><textarea id="pDesc" rows="2" placeholder="اكتب وصف المنتج..."></textarea></div>
+        <div class="field">
+          <label>صورة المنتج من الموبايل/الجهاز</label>
+          <input type="file" id="pImgInput" accept="image/*" onchange="handleProductImg(this)" />
+          <img id="pImgPreview" class="preview-img" alt="معاينة المنتج" />
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary" onclick="saveProduct()">حفظ المنتج</button>
+          <button onclick="resetProductForm()">تفريغ</button>
+        </div>
+      </div>
+      <div class="step-box">
+        <div class="step-title">الطلبات الواردة (مع إثبات التحويل)</div>
+        <div id="ordersList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="products.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
